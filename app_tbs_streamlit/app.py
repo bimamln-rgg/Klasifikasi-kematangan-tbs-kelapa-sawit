@@ -232,7 +232,7 @@ def load_tbs_model():
 
 @st.cache_resource
 def get_engine():
-    """Bangun fungsi inferensi SEKALI saja (di-cache) dan pemanasan model.
+    """Siapkan fungsi inferensi sekali saja (di-cache).
 
     - predict_step : prediksi cepat untuk batch (tab Batch)
     - gradcam_step : prediksi + Grad-CAM dalam SATU forward pass
@@ -246,11 +246,9 @@ def get_engine():
 
     grad_model = keras.Model(model.inputs, [target_layer.output, model.output])
 
-    @tf.function(reduce_retracing=True)
     def predict_step(x):
         return model(x, training=False)
 
-    @tf.function(reduce_retracing=True)
     def gradcam_step(x):
         with tf.GradientTape() as tape:
             conv, preds = grad_model(x, training=False)
@@ -262,10 +260,6 @@ def get_engine():
         heat = tf.maximum(heat, 0) / (tf.reduce_max(heat) + 1e-10)
         return preds[0], heat, idx
 
-    # pemanasan: permintaan pertama pengguna tidak lagi lambat
-    dummy = tf.zeros((1, IMG_SIZE, IMG_SIZE, 3), tf.float32)
-    predict_step(dummy)
-    gradcam_step(dummy)
     return predict_step, gradcam_step
 
 
